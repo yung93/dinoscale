@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Claude Code local
+.claude/settings.local.json
+
+# Editors
+.vscode/
+.idea/
+
+# Environment variables
+.env
+.env.local
+.env.*.local

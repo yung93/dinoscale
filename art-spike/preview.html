@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dinoscale art spike — locked dinos</title>
+<!--
+  Source of truth for prompts: ./prompts/<dino>.txt
+  This file embeds copies into <template> elements so the dialog works
+  when opened directly via file:// (no fetch needed).
+  If you regenerate a dino, update both prompts/<dino>.txt and the
+  matching <template id="prompt-<dino>"> block below.
+-->
+<style>
+  :root {
+    --bg: #f7f3ec;
+    --ink: #1c1a18;
+    --muted: #6b6357;
+    --line: #d8cfbf;
+    --tile-bg: #ffffff;
+    --accent: #1c1a18;
+    --accent-soft: #e8dfd0;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 24px 80px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  }
+  header { max-width: 1200px; margin: 0 auto 20px; }
+  h1 {
+    font-size: clamp(1.4rem, 1rem + 1.2vw, 2rem);
+    margin: 0 0 6px;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    max-width: 1200px;
+    margin: 40px auto 14px;
+    font-size: 1.05rem;
+    letter-spacing: -0.01em;
+  }
+  .sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 20px; max-width: 1200px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+
+  /* ---- card grid ---- */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .card {
+    background: var(--tile-bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-frame {
+    aspect-ratio: 1 / 1;
+    background: repeating-conic-gradient(#f0e9dc 0% 25%, #ffffff 0% 50%) 50% / 14px 14px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .card-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .card-name {
+    padding: 8px 12px 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  .card-actions {
+    padding: 8px 10px 10px;
+    display: flex;
+    gap: 6px;
+    align-items: stretch;
+  }
+  .toggle {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    flex: 1;
+    background: #fff;
+  }
+  .toggle button {
+    flex: 1;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    padding: 5px 0;
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .toggle button + button { border-left: 1px solid var(--line); }
+  .toggle button[aria-pressed="true"] {
+    background: var(--accent);
+    color: #fff;
+  }
+  .toggle button:not([aria-pressed="true"]):hover { background: var(--accent-soft); color: var(--ink); }
+  .toggle button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .prompt-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    padding: 5px 10px;
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 120ms ease;
+  }
+  .prompt-btn:hover { background: var(--accent-soft); }
+  .prompt-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ---- prompt dialog ---- */
+  dialog#prompt-dialog {
+    max-width: min(720px, calc(100vw - 32px));
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0;
+    background: var(--tile-bg);
+    color: var(--ink);
+  }
+  dialog#prompt-dialog::backdrop { background: rgba(28, 26, 24, 0.45); }
+  .dialog-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .dialog-head h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    letter-spacing: -0.01em;
+  }
+  .dialog-head .close {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 1.2rem;
+    line-height: 1;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+  }
+  .dialog-head .close:hover { background: var(--accent-soft); color: var(--ink); }
+  .dialog-body {
+    padding: 16px 18px 18px;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .dialog-body pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  .dialog-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--line);
+    background: #fafaf6;
+  }
+  .copy-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: var(--accent-soft); }
+
+  /* ---- palette ---- */
+  .palette-card {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: var(--tile-bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 20px 22px;
+  }
+  .palette-card h3 {
+    margin: 14px 0 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  .palette-card h3:first-child { margin-top: 0; }
+  .swatch-row {
+    display: grid;
+    gap: 12px;
+  }
+  .swatch { display: flex; flex-direction: column; gap: 6px; }
+  .swatch .chip {
+    aspect-ratio: 3 / 2;
+    border-radius: var(--radius-sm);
+  }
+  .swatch .chip.bordered { border: 1px solid var(--line); }
+  .swatch .label { font-size: 0.78rem; line-height: 1.35; }
+  .swatch .label .role { font-weight: 600; }
+  .swatch .label .hex {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.74rem;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Dinoscale art spike — locked dinos</h1>
+    <p class="sub">Recipe: <code>prompts/&lt;dino&gt;.txt</code> → fal.ai Recraft V4 Vector → <code>snap_palette.py</code> or <code>recolor_explicit.py</code>. See <code>HANDOFF.md</code>.</p>
+  </header>
+
+  <h2>Locked dinos</h2>
+  <p class="sub">Toggle each card between the raw fal.ai output and the palette-snapped final. Click <em>Prompt</em> to view the prompt used.</p>
+
+  <div class="card-grid">
+    <article class="card" data-dino="t-rex">
+      <div class="card-frame"><img alt="T-Rex" data-raw="t-rex.raw.svg" data-recolored="t-rex.recolored.svg" src="t-rex.recolored.svg"></div>
+      <div class="card-name">T-Rex</div>
+      <div class="card-actions">
+        <div class="toggle" role="group" aria-label="T-Rex variant">
+          <button type="button" data-variant="raw" aria-pressed="false">Raw</button>
+          <button type="button" data-variant="recolored" aria-pressed="true">Final</button>
+        </div>
+        <button type="button" class="prompt-btn" data-prompt="t-rex">Prompt</button>
+      </div>
+    </article>
+
+    <article class="card" data-dino="velociraptor">
+      <div class="card-frame"><img alt="Velociraptor" data-raw="velociraptor.raw.svg" data-recolored="velociraptor.recolored.svg" src="velociraptor.recolored.svg"></div>
+      <div class="card-name">Velociraptor</div>
+      <div class="card-actions">
+        <div class="toggle" role="group" aria-label="Velociraptor variant">
+          <button type="button" data-variant="raw" aria-pressed="false">Raw</button>
+          <button type="button" data-variant="recolored" aria-pressed="true">Final</button>
+        </div>
+        <button type="button" class="prompt-btn" data-prompt="velociraptor">Prompt</button>
+      </div>
+    </article>
+
+    <article class="card" data-dino="triceratops">
+      <div class="card-frame"><img alt="Triceratops" data-raw="triceratops.raw.svg" data-recolored="triceratops.recolored.svg" src="triceratops.recolored.svg"></div>
+      <div class="card-name">Triceratops</div>
+      <div class="card-actions">
+        <div class="toggle" role="group" aria-label="Triceratops variant">
+          <button type="button" data-variant="raw" aria-pressed="false">Raw</button>
+          <button type="button" data-variant="recolored" aria-pressed="true">Final</button>
+        </div>
+        <button type="button" class="prompt-btn" data-prompt="triceratops">Prompt</button>
+      </div>
+    </article>
+
+    <article class="card" data-dino="brachiosaurus">
+      <div class="card-frame"><img alt="Brachiosaurus" data-raw="brachiosaurus.raw.svg" data-recolored="brachiosaurus.recolored.svg" src="brachiosaurus.recolored.svg"></div>
+      <div class="card-name">Brachiosaurus</div>
+      <div class="card-actions">
+        <div class="toggle" role="group" aria-label="Brachiosaurus variant">
+          <button type="button" data-variant="raw" aria-pressed="false">Raw</button>
+          <button type="button" data-variant="recolored" aria-pressed="true">Final</button>
+        </div>
+        <button type="button" class="prompt-btn" data-prompt="brachiosaurus">Prompt</button>
+      </div>
+    </article>
+
+    <article class="card" data-dino="stegosaurus">
+      <div class="card-frame"><img alt="Stegosaurus" data-raw="stegosaurus.raw.svg" data-recolored="stegosaurus.recolored.svg" src="stegosaurus.recolored.svg"></div>
+      <div class="card-name">Stegosaurus</div>
+      <div class="card-actions">
+        <div class="toggle" role="group" aria-label="Stegosaurus variant">
+          <button type="button" data-variant="raw" aria-pressed="false">Raw</button>
+          <button type="button" data-variant="recolored" aria-pressed="true">Final</button>
+        </div>
+        <button type="button" class="prompt-btn" data-prompt="stegosaurus">Prompt</button>
+      </div>
+    </article>
+  </div>
+
+  <h2>Locked palette</h2>
+  <div class="palette-card">
+    <h3>Teal dinos (T-Rex, Brachiosaurus, Stegosaurus)</h3>
+    <div class="swatch-row" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+      <div class="swatch">
+        <div class="chip" style="background:#8EB9B3;"></div>
+        <div class="label"><div class="role">Body + forelimbs</div><div class="hex">#8EB9B3</div></div>
+      </div>
+      <div class="swatch">
+        <div class="chip" style="background:#86A8A0;"></div>
+        <div class="label"><div class="role">Hindlimbs / spots / shadow</div><div class="hex">#86A8A0</div></div>
+      </div>
+      <div class="swatch">
+        <div class="chip" style="background:#3D3B3C;"></div>
+        <div class="label"><div class="role">Eye / mouth / nose</div><div class="hex">#3D3B3C</div></div>
+      </div>
+    </div>
+
+    <h3>Coral dinos (Velociraptor, Triceratops)</h3>
+    <div class="swatch-row" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+      <div class="swatch">
+        <div class="chip" style="background:#DD895D;"></div>
+        <div class="label"><div class="role">Body + forelimbs</div><div class="hex">#DD895D</div></div>
+      </div>
+      <div class="swatch">
+        <div class="chip" style="background:#BE6D50;"></div>
+        <div class="label"><div class="role">Hindlimbs</div><div class="hex">#BE6D50</div></div>
+      </div>
+      <div class="swatch">
+        <div class="chip" style="background:#EDAC91;"></div>
+        <div class="label"><div class="role">Spot / highlight</div><div class="hex">#EDAC91</div></div>
+      </div>
+      <div class="swatch">
+        <div class="chip" style="background:#3D3B3C;"></div>
+        <div class="label"><div class="role">Eye / mouth / nose</div><div class="hex">#3D3B3C</div></div>
+      </div>
+    </div>
+
+    <h3>Shared accents</h3>
+    <div class="swatch-row" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+      <div class="swatch">
+        <div class="chip bordered" style="background:#E0C9C3;"></div>
+        <div class="label"><div class="role">Plate / tummy / cheek</div><div class="hex">#E0C9C3</div></div>
+      </div>
+      <div class="swatch">
+        <div class="chip bordered" style="background:#FFFFFF;"></div>
+        <div class="label"><div class="role">Eye highlight</div><div class="hex">#FFFFFF</div></div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="prompt-dialog" aria-labelledby="prompt-dialog-title">
+    <div class="dialog-head">
+      <h3 id="prompt-dialog-title">Prompt</h3>
+      <button type="button" class="close" aria-label="Close" data-close>&times;</button>
+    </div>
+    <div class="dialog-body"><pre id="prompt-dialog-body"></pre></div>
+    <div class="dialog-foot">
+      <button type="button" class="copy-btn" id="prompt-copy">Copy</button>
+      <button type="button" class="copy-btn" data-close>Close</button>
+    </div>
+  </dialog>
+
+  <template id="prompt-t-rex">Extremely cute kawaii baby Tyrannosaurus Rex dinosaur sticker for a toddler picture book, side profile facing right. Adorable chibi proportions: oversized round head, EXTRA WIDE STOCKY plump rounded body (broad and barrel-shaped so the silhouette stays readable when scaled small), short stubby legs, very rounded soft thick tail, tiny short forearms (T-Rex's signature). Round soft pillowy belly. Big round friendly eye with one PLAIN ROUND WHITE CIRCLE DOT highlight — absolutely NO star shape, NO sparkle, NO glint, just one simple round white spot. Gentle small smile, super-friendly innocent expression. Every shape is rounded and chunky — no sharp angles, no spiky elements.
+
+Use this exact 4-color flat palette and absolutely no other colors:
+
+1. BODY silhouette: soft pastel teal hex #8EB9B3.
+
+2. SPOTS and SHADOWS on the body: muted darker teal hex #86A8A0. CRITICAL: every shadow region (underside of belly, under the jaw, behind the far leg, under the tail) MUST use #86A8A0. A few small decorative oval spots on the back also use #86A8A0. NEVER use any dark plum or dark brown for shadows on the body — shadows are ALWAYS the muted teal #86A8A0.
+
+3. BELLY / TUMMY: soft cream-pink hex #E0C9C3 covering the entire underside between the legs as one big rounded region, plus one small cheek blush.
+
+4. FACIAL DETAILS ONLY — the eye dot, the eye outline, the tiny mouth line, AND a small round NOSTRIL dot at the front tip of the snout: deep plum-brown hex #3D3B3C. The plum-brown #3D3B3C appears ONLY on those tiny facial features (eye, mouth, AND nose/nostril) — nowhere else on the body, never as a shadow, never as an outline. Plus pure white for the single round eye-highlight spot.
+
+IMPORTANT distinction: shadows on the body use the muted teal #86A8A0; facial details (eye, mouth, nostril) use the plum-brown #3D3B3C. These two roles are NEVER painted in the same color. The dinosaur should have a clearly visible little nose/nostril mark in the plum-brown so the face reads as a complete cute face.
+
+Absolutely NO outline around the body silhouette — pure flat colored silhouette only. No black, no navy, no grey, no dark thick lines. Pure flat color fills, no gradients, no soft shading, no textures, no drop shadow, no ground line. Plain white background. No foliage, no plants, no trees, no other animals, no decorative elements, no text, no labels.</template>
+
+  <template id="prompt-velociraptor">Extremely cute kawaii baby Velociraptor dinosaur sticker for a toddler picture book, side profile facing right. Adorable chibi proportions: oversized round head, EXTRA WIDE STOCKY plump rounded body (broad and barrel-shaped so the silhouette stays readable when scaled small), TWO short stubby legs, soft FEATHERED FLUFFY texture along the back and tail (rendered as gentle rounded scallop bumps, not pointy spikes), one small rounded sickle-shaped claw accent on each foot, long stiff tail held straight out behind. Round soft pillowy belly. Big round friendly eye with one PLAIN ROUND WHITE CIRCLE DOT highlight — absolutely NO star shape, NO sparkle, NO glint, just one simple round white spot. Gentle small smile, super-friendly innocent expression. Every shape is rounded and chunky — no sharp angles, no spiky elements.
+
+CRITICAL BACKGROUND RULE: the entire canvas around the dinosaur is PURE PLAIN WHITE — empty unpainted white space, like a die-cut sticker on white paper. The dinosaur is positioned in the CENTER of the canvas with generous plain white margins on all sides (top, bottom, left, right). Do NOT paint the canvas in the body coral. Do NOT fill the canvas with body color and place the dino on top — that creates a coral-colored background which is WRONG. Outside the dinosaur's silhouette, every pixel is plain white — never tinted, never the body color, never any color other than white.
+
+Use this exact 5-color flat palette and absolutely no other colors:
+
+1. BODY silhouette: warm coral hex #DD895D.
+
+2. HINDLIMBS / LEGS: deeper coral hex #BE6D50. The two legs are painted in this distinctly darker coral — like a two-tone painted vinyl toy where the body is one color and the legs are deliberately a different darker color. NOT shading, but a flat painted anatomy zone.
+
+3. SPOTS and HIGHLIGHTS on the body: lighter peach hex #EDAC91. Small decorative oval spots on the back, gentle highlight along the top edge.
+
+4. BELLY / TUMMY: soft cream-pink hex #E0C9C3 covering the entire underside between the legs as one big rounded region, plus one small cheek blush.
+
+5. FACIAL DETAILS ONLY — the eye dot, the eye outline, the tiny mouth line, AND a small round NOSTRIL dot at the front tip of the snout: deep plum-brown hex #3D3B3C. Plus pure white #FFFFFF for the single round eye-highlight spot.
+
+Absolutely NO outline around the body silhouette. Pure flat color fills, no gradients, no soft shading, no textures, no drop shadow, no ground line. Plain white background, no foliage, no plants, no trees, no other animals, no decorative elements, no text, no labels.</template>
+
+  <template id="prompt-triceratops">Extremely cute kawaii baby Triceratops dinosaur sticker for a toddler picture book, side profile facing right. Adorable chibi proportions: oversized round head with a LARGE BONY FRILL behind the head (rounded heart-shape silhouette, NOT spiky), THREE soft rounded horn nubs (one above the parrot-like beak, two above the eyes — all rounded soft, never pointy), small parrot-like beak mouth, EXTRA WIDE STOCKY plump rounded body (broad and barrel-shaped), four short sturdy legs (the two near-side legs are clearly visible at the front; the two far-side legs peek out partially behind them), very rounded soft thick stubby tail. Round soft pillowy belly. Big round friendly eye with one PLAIN ROUND WHITE CIRCLE DOT highlight — absolutely NO star shape, NO sparkle, NO glint, just one simple round white spot. Gentle small smile, super-friendly innocent expression. Every shape rounded and chunky.
+
+CRITICAL BACKGROUND RULE: the entire canvas around the dinosaur is PURE PLAIN WHITE — empty unpainted white space, like a die-cut sticker on white paper. The dinosaur is positioned in the CENTER of the canvas with generous plain white margins on all sides (top, bottom, left, right). Do NOT paint the canvas in the body coral. Do NOT fill the canvas with body color. Outside the dinosaur's silhouette, every pixel is plain white — never tinted, never the body color.
+
+Use this exact 5-color flat palette and absolutely no other colors:
+
+1. BODY silhouette + FRONT LEGS (head, frill, body, FORELIMBS, tail, horn nubs): warm coral hex #DD895D. The two front legs MUST use this exact same body color so they blend with the body as one continuous coral shape.
+
+2. HINDLIMBS / BACK LEGS only: deeper coral hex #BE6D50. ONLY the two back legs use this color — like a two-tone painted vinyl toy where the front half and back legs are deliberately different colors. NOT shading.
+
+3. SPOTS and HIGHLIGHTS on the body: lighter peach hex #EDAC91. Small decorative oval spots, gentle highlight along the top of the back and inside the frill arc.
+
+4. BELLY / TUMMY: soft cream-pink hex #E0C9C3 covering the entire underside between the legs as one big rounded region, plus one small cheek blush.
+
+5. FACIAL DETAILS ONLY — eye dot, eye outline, tiny mouth line on the beak, AND a small round NOSTRIL dot at the snout tip: deep plum-brown hex #3D3B3C. Plus pure white #FFFFFF for the eye-highlight spot.
+
+Absolutely NO outline around the body silhouette. Pure flat color fills, no gradients, no soft shading, no textures, no drop shadow, no ground line. Plain white background, no foliage, no plants, no trees, no other animals, no decorative elements, no text, no labels.</template>
+
+  <template id="prompt-brachiosaurus">Extremely cute kawaii baby Brachiosaurus dinosaur sticker for a toddler picture book, side profile facing right. Adorable chibi proportions: tiny oversized round head on top of an EXTREMELY LONG UPWARD-CURVING NECK (rendered as a smooth rounded gentle arc, chunky and sausage-like, not thin), MASSIVE EXTRA WIDE STOCKY plump rounded body (broad and barrel-shaped), four short sturdy column-like legs (front legs slightly taller than back legs as is signature for Brachiosaurus). The two near-side legs are clearly visible at the front; the two far-side legs peek out partially behind them. Very long whip-like rounded soft thick tail curving gently behind. Round soft pillowy belly. Big round friendly eye with one PLAIN ROUND WHITE CIRCLE DOT highlight — absolutely NO star shape, NO sparkle, NO glint, just one simple round white spot. Gentle small smile, super-friendly innocent expression. Every shape rounded and chunky.
+
+CRITICAL BACKGROUND RULE: the entire canvas around the dinosaur is PURE PLAIN WHITE — empty unpainted white space, like a die-cut sticker on white paper. The dinosaur is positioned in the CENTER of the canvas with generous plain white margins on all sides (top, bottom, left, right). Do NOT paint the canvas in the body teal. Do NOT fill the canvas with body color. Outside the dinosaur's silhouette, every pixel is plain white — never tinted, never the body color.
+
+Use this exact 4-color flat palette and absolutely no other colors:
+
+1. BODY silhouette + FRONT LEGS (head, neck, body, FORELIMBS, tail): soft pastel teal hex #8EB9B3. The two front legs MUST use this exact same body color so they blend with the body.
+
+2. HINDLIMBS / BACK LEGS + SHADOWS / SPOTS: muted darker teal hex #86A8A0. The two back legs use this color (like a two-tone painted vinyl toy), AND every cast-shadow region (underside of belly, under the jaw, behind the far legs, under the tail), AND a few small decorative oval spots along the upper back / neck. NEVER use any dark plum or dark brown for these — always the muted teal #86A8A0.
+
+3. BELLY / TUMMY: soft cream-pink hex #E0C9C3 covering the entire underside between the legs as one big rounded region, plus one small cheek blush.
+
+4. FACIAL DETAILS ONLY — eye dot, eye outline, tiny mouth line, AND a small round NOSTRIL dot at the snout tip: deep plum-brown hex #3D3B3C. Plus pure white #FFFFFF for the eye-highlight spot.
+
+Absolutely NO outline around the body silhouette. Pure flat color fills, no gradients, no soft shading, no textures, no drop shadow, no ground line. Plain white background, no foliage, no plants, no trees, no other animals, no decorative elements, no text, no labels.</template>
+
+  <template id="prompt-stegosaurus">Extremely cute kawaii baby Stegosaurus dinosaur sticker for a toddler picture book, side profile facing right. Adorable chibi proportions: small rounded head, EXTRA WIDE STOCKY plump rounded body (broad and barrel-shaped), four short sturdy legs (the two near-side legs are clearly visible at the front; the two far-side legs peek out partially behind them), very rounded soft thick tail with FOUR small SOFT ROUNDED TAIL SPIKES (rendered as gentle rounded nubs, not pointy). A DOUBLE ROW of LARGE ROUNDED PLATES along the back from neck to mid-tail — the plates are SOFT ROUNDED PENTAGON-LIKE SHAPES (NOT triangular, NOT spiky). Round soft pillowy belly. Big round friendly eye with one PLAIN ROUND WHITE CIRCLE DOT highlight — absolutely NO star shape, NO sparkle, NO glint, just one simple round white spot. Gentle small smile, super-friendly innocent expression. Every shape rounded and chunky.
+
+CRITICAL BACKGROUND RULE: the entire canvas around the dinosaur is PURE PLAIN WHITE — empty unpainted white space, like a die-cut sticker on white paper. The dinosaur is positioned in the CENTER of the canvas with generous plain white margins on all sides (top, bottom, left, right). Do NOT paint the canvas in the body teal. Do NOT fill the canvas with body color. Outside the dinosaur's silhouette, every pixel is plain white — never tinted, never the body color.
+
+Use this exact 5-color flat palette and absolutely no other colors:
+
+1. BODY silhouette + FRONT LEGS (head, body, FORELIMBS, tail): soft pastel teal hex #8EB9B3. The two front legs MUST use this exact same body color so they blend with the body.
+
+2. HINDLIMBS / BACK LEGS + SHADOWS / SPOTS: muted darker teal hex #86A8A0. The two back legs use this color (like a two-tone painted vinyl toy), AND every cast-shadow region, AND a few small decorative oval spots along the upper back between the plates.
+
+3. BACK PLATES + TAIL SPIKE NUBS: soft cream-pink hex #E0C9C3, completely flat fill, NO plate shadow, NO darker plate edge.
+
+4. BELLY / TUMMY: soft cream-pink hex #E0C9C3 covering the entire underside between the legs as one big rounded region, plus one small cheek blush. (Same flat tone as the plates.)
+
+5. FACIAL DETAILS ONLY — eye dot, eye outline, tiny mouth line, AND a small round NOSTRIL dot at the snout tip: deep plum-brown hex #3D3B3C. Plus pure white #FFFFFF for the eye-highlight spot.
+
+Absolutely NO outline around the body silhouette. Pure flat color fills, no gradients, no soft shading, no textures, no drop shadow, no ground line. Plain white background, no foliage, no plants, no trees, no other animals, no decorative elements, no text, no labels.</template>
+
+<script>
+  (function () {
+    // Variant toggle per card
+    document.querySelectorAll('.card').forEach(function (card) {
+      var img = card.querySelector('.card-frame img');
+      var buttons = card.querySelectorAll('.toggle button');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var variant = btn.getAttribute('data-variant');
+          var src = img.getAttribute('data-' + variant);
+          if (!src) return;
+          img.setAttribute('src', src);
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+        });
+      });
+    });
+
+    // Prompt dialog
+    var dialog = document.getElementById('prompt-dialog');
+    var titleEl = document.getElementById('prompt-dialog-title');
+    var bodyEl = document.getElementById('prompt-dialog-body');
+    var copyBtn = document.getElementById('prompt-copy');
+
+    document.querySelectorAll('.prompt-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.getAttribute('data-prompt');
+        var tpl = document.getElementById('prompt-' + key);
+        if (!tpl) return;
+        var dinoName = btn.closest('.card').querySelector('.card-name').textContent.trim();
+        titleEl.textContent = dinoName + ' — prompt';
+        bodyEl.textContent = tpl.innerHTML.trim();
+        if (typeof dialog.showModal === 'function') {
+          dialog.showModal();
+        } else {
+          dialog.setAttribute('open', '');
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-close]').forEach(function (el) {
+      el.addEventListener('click', function () { dialog.close(); });
+    });
+
+    dialog.addEventListener('click', function (e) {
+      var rect = dialog.getBoundingClientRect();
+      var inside = e.clientX >= rect.left && e.clientX <= rect.right
+                && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      if (!inside) dialog.close();
+    });
+
+    copyBtn.addEventListener('click', function () {
+      var text = bodyEl.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          var original = copyBtn.textContent;
+          copyBtn.textContent = 'Copied';
+          setTimeout(function () { copyBtn.textContent = original; }, 1200);
+        });
+      }
+    });
+  })();
+</script>
+</body>
+</html>

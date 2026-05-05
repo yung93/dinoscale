@@ -1,0 +1,97 @@
+Dinoscale — locked Recraft V4 Vector prompt (v6, 2026-05-04)
+=============================================================
+Model:    fal-ai/recraft/v4/text-to-vector
+Aspect:   landscape_16_9
+Style:    "vector_illustration"
+Pipeline: prompt → fal.ai → curl → recolor_explicit.py
+Locked:   t-rex (v5, snap_palette.py output) | velociraptor (v4) |
+          triceratops (v7) | brachiosaurus (v4) | stegosaurus (v4)
+
+Three additions in this version vs v5:
+  1. CRITICAL BACKGROUND RULE — explicitly forbid body-color canvas
+     fill. Earlier generations painted the canvas in body color and
+     drew the dino on top, which made stripping the bg impossible.
+  2. HINDLIMBS emphasis — forelimbs share body color; hindlimbs use a
+     deeper tone (#BE6D50 for coral, #86A8A0 for teal). Reads as a
+     two-tone painted vinyl toy.
+  3. New locked color #BE6D50 (coral-dark / hindlimbs) — see palette
+     table in HANDOFF.md.
+
+------------------------------------------------------------
+TEAL-DINO PROMPT TEMPLATE
+(T-Rex baseline — Brachiosaurus, Stegosaurus, T-Rex)
+------------------------------------------------------------
+
+Extremely cute kawaii baby [SPECIES] dinosaur sticker for a toddler picture book, side profile facing right. Adorable chibi proportions: oversized round head, EXTRA WIDE STOCKY plump rounded body (broad and barrel-shaped so the silhouette stays readable when scaled small), [SPECIES-SPECIFIC ANATOMY], very rounded soft thick tail. Round soft pillowy belly. Big round friendly eye with one PLAIN ROUND WHITE CIRCLE DOT highlight — absolutely NO star shape, NO sparkle, NO glint, just one simple round white spot. Gentle small smile, super-friendly innocent expression. Every shape is rounded and chunky — no sharp angles, no spiky elements.
+
+CRITICAL BACKGROUND RULE: the entire canvas around the dinosaur is PURE PLAIN WHITE — empty unpainted white space, like a die-cut sticker on white paper. The dinosaur is positioned in the CENTER of the canvas with generous plain white margins on all sides (top, bottom, left, right). Do NOT paint the canvas in the body teal. Do NOT fill the canvas with body color and place the dino on top — that creates a teal-colored background which is WRONG. Outside the dinosaur's silhouette, every pixel is plain white — never tinted, never the body color, never any color other than white.
+
+Use this exact 4-color flat palette and absolutely no other colors:
+
+1. BODY silhouette + FRONT LEGS (head, body, FORELIMBS, tail): soft pastel teal hex #8EB9B3. The two front legs MUST use this exact same body color so they blend with the body as one continuous teal shape.
+
+2. HINDLIMBS / BACK LEGS + SHADOWS / SPOTS: muted darker teal hex #86A8A0. The two back legs use this color (like a two-tone painted vinyl toy), AND every cast-shadow region (underside of belly, under the jaw, behind the far legs, under the tail), AND a few small decorative oval spots along the upper back. NEVER use any dark plum or dark brown for these — always the muted teal #86A8A0.
+
+3. BELLY / TUMMY: soft cream-pink hex #E0C9C3 covering the entire underside between the legs as one big rounded region, plus one small cheek blush.
+
+4. FACIAL DETAILS ONLY — the eye dot, the eye outline, the tiny mouth line, AND a small round NOSTRIL dot at the front tip of the snout: deep plum-brown hex #3D3B3C. The plum-brown #3D3B3C appears ONLY on those tiny facial features (eye, mouth, AND nose/nostril) — nowhere else on the body, never as a shadow, never as an outline. Plus pure white #FFFFFF for the single round eye-highlight spot.
+
+Absolutely NO outline around the body silhouette — pure flat colored silhouette only. No black, no navy, no grey, no dark thick lines. Pure flat color fills, no gradients, no soft shading, no textures, no drop shadow, no ground line. Plain white background, no foliage, no plants, no trees, no other animals, no decorative elements, no text, no labels.
+
+------------------------------------------------------------
+CORAL-DINO PROMPT TEMPLATE (Velociraptor, Triceratops)
+------------------------------------------------------------
+
+Same body-paragraph + background rule as teal. Replace palette section with:
+
+Use this exact 5-color flat palette and absolutely no other colors:
+
+1. BODY silhouette + FRONT LEGS (head, [frill/horns/etc.], body, FORELIMBS, tail): warm coral hex #DD895D. The two front legs MUST use this exact same body color so they blend with the body as one continuous coral shape.
+
+2. HINDLIMBS / BACK LEGS only: deeper coral hex #BE6D50. ONLY the two back legs use this color — like a two-tone painted vinyl toy where the front half and back legs are deliberately different colors. NOT shading, but a flat painted anatomy zone.
+
+3. SPOTS and HIGHLIGHTS on the body: lighter peach hex #EDAC91. Small decorative oval spots, gentle highlight along the top of the back.
+
+4. BELLY / TUMMY: soft cream-pink hex #E0C9C3 covering the entire underside between the legs as one big rounded region, plus one small cheek blush.
+
+5. FACIAL DETAILS ONLY — eye dot, eye outline, tiny mouth line, AND a small round NOSTRIL dot at the snout tip: deep plum-brown hex #3D3B3C. Plus pure white #FFFFFF for the eye-highlight spot.
+
+For BIPEDAL coral dinos (Velociraptor) the "front legs / back legs" split doesn't apply — instead frame BOTH legs as hindlimbs in #BE6D50 vs body in #DD895D.
+
+------------------------------------------------------------
+PER-SPECIES ANATOMICAL CUES
+------------------------------------------------------------
+
+- T-Rex (teal, bipedal): "short stubby legs, very rounded soft thick tail, tiny short forearms (T-Rex's signature)". v5 was generated WITHOUT the hindlimbs section (locked output predates this template). For consistency the locked T-Rex uses snap_palette.py rather than recolor_explicit.py.
+
+- Velociraptor (coral, bipedal): "TWO short stubby legs, soft FEATHERED FLUFFY texture along the back and tail (rendered as gentle rounded scallop bumps, not pointy spikes), one small rounded sickle-shaped claw accent on each foot, long stiff tail held straight out behind". Both legs in #BE6D50.
+
+- Triceratops (coral, quadrupedal): "oversized round head with a LARGE BONY FRILL behind the head (rounded heart-shape, NOT spiky), THREE soft rounded horn nubs (one above the parrot-like beak, two above the eyes), small parrot-like beak mouth, four short sturdy legs (two near-side legs visible, two far-side legs peek out partially behind), very rounded soft thick stubby tail".
+
+- Brachiosaurus (teal, quadrupedal): "tiny oversized round head on top of an EXTREMELY LONG UPWARD-CURVING NECK (smooth rounded gentle arc, chunky and sausage-like, not thin), MASSIVE EXTRA WIDE STOCKY plump rounded body, four short sturdy column-like legs (front legs slightly taller than back legs), very long whip-like rounded soft thick tail curving gently behind".
+
+- Stegosaurus (teal, quadrupedal): "small rounded head, four short sturdy legs, very rounded soft thick tail with FOUR small SOFT ROUNDED TAIL SPIKES (gentle rounded nubs, not pointy). A DOUBLE ROW of LARGE ROUNDED PLATES along the back from neck to mid-tail — the plates are SOFT ROUNDED PENTAGON-LIKE SHAPES (NOT triangular, NOT spiky)". Plates + tail spike nubs use cream-pink #E0C9C3, completely flat fill — NO plate shadow, NO darker plate edge.
+
+------------------------------------------------------------
+RUN COMMAND
+------------------------------------------------------------
+
+After generating via fal-ai MCP and downloading the SVG:
+
+  /usr/bin/python3 recolor_explicit.py <input>.svg
+
+Output: <input>.recolored.svg with:
+  - Every fill="rgb(...)" mapped to the locked palette via drift map +
+    nearest-anchor fallback.
+  - Every <stop stop-color="..."> remapped the same way.
+  - White canvas-bg paths stripped (path identity check: every vertex on
+    a canvas edge AND fill is white).
+  - Body-colored canvas-frame paths LEFT INTACT (those are the body
+    silhouette extended to canvas edges, not a backdrop).
+
+Note: recolor_explicit.py is color-only — no path-size analysis, no rim
+stripping, no body-detection. It trusts the prompt to produce clean
+output and just maps colors.
+
+For T-Rex (locked at v5 with the older 4-color prompt), keep using
+snap_palette.py.
